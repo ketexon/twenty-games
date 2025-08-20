@@ -126,10 +126,25 @@ void Pong::update_player() {
 }
 
 void Pong::update_bot() {
-	float paddle_center_y = bot_paddle.position.y + bot_paddle.get_height() / 2;
-	float ball_center_y = ball.position.y + ball.get_height() / 2;
+	if(!game_started) return;
+	int input = 0;
+	if(IsKeyDown(KEY_S) || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) {
+		input = 1;
+	}
+	else if (IsKeyDown(KEY_W) || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP)) {
+		input = -1;
+	}
 
-	int input = paddle_center_y < ball_center_y ? 1 : -1;
+	if (input != 0 && !two_player) {
+		two_player = true;
+	}
+
+	if (!two_player) {
+		float paddle_center_y = bot_paddle.position.y + bot_paddle.get_height() / 2;
+		float ball_center_y = ball.position.y + ball.get_height() / 2;
+		input = paddle_center_y < ball_center_y ? 1 : -1;
+	} 
+
 	if (input == 0) {
 		return;
 	}

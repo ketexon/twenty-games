@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <raylib.h>
 #include <memory>
 #include <stack>
@@ -9,10 +10,14 @@
 
 int main(){
 	InitWindow(500, 500, "Twenty Games");
+	InitAudioDevice();
 
 	std::stack<std::shared_ptr<Scene>> scenes;
 
 	scenes.push(std::make_shared<Menu>());
+
+	float master_volume = GetMasterVolume();
+	bool muted = false;
 
 	while(!WindowShouldClose() && !scenes.empty()) {
 		BeginDrawing();
@@ -32,8 +37,39 @@ int main(){
 		}, scene_command);
 
 		EndDrawing();
+
+
+
+		if (IsKeyPressed(KEY_M)) {
+			muted = !muted;
+			if (muted) {
+				SetMasterVolume(0);
+			} else {
+				SetMasterVolume(master_volume);
+			}
+		}
+
+		int sound_delta = 0;
+		if (IsKeyPressed(KEY_MINUS)) {
+			sound_delta = -1;
+		}
+		if (IsKeyPressed(KEY_EQUAL)) {
+			sound_delta = 1;
+		}
+
+		if (sound_delta != 0){
+			master_volume = std::clamp(
+				master_volume + 0.1f * sound_delta,
+				0.0f,
+				1.0f
+			);
+			if (!muted) {
+				SetMasterVolume(master_volume);
+			}
+		}
 	}
 
+	CloseAudioDevice();
 	CloseWindow();
 	return 0;
 }

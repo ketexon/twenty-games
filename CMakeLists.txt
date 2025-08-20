@@ -23,10 +23,13 @@ add_executable(
 	src/main.cpp
 	src/palette.hpp
 	src/scene.hpp src/scene.cpp
+	src/physics.hpp src/physics.cpp
 	src/menu.hpp src/menu.cpp
+	src/assets.hpp src/assets.cpp
 
 	src/pong/pong.hpp src/pong/pong.cpp
 	src/breakout/breakout.hpp src/breakout/breakout.cpp
+	src/breakout/powerup.cpp src/breakout/block.cpp
 )
 
 set_target_properties(
@@ -47,4 +50,12 @@ target_include_directories(
 	twenty_games
 	PUBLIC
 	src
+)
+
+add_custom_command(
+	TARGET twenty_games
+	POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_directory
+		${CMAKE_SOURCE_DIR}/assets
+		$<TARGET_FILE_DIR:twenty_games>/assets
 )
