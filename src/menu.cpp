@@ -2,10 +2,12 @@
 #include <cmath>
 #include <raylib.h>
 
+#include <games/pong/pong.hpp>
+#include <games/breakout/breakout.hpp>
+#include <games/space_invaders/space_invaders.hpp>
+
 #include "menu.hpp"
-#include "breakout/breakout.hpp"
 #include "palette.hpp"
-#include "pong/pong.hpp"
 
 MenuCursor::MenuCursor()
 	: NodeRect2D{ 0, 0, 50, 50 }
@@ -32,33 +34,22 @@ void MenuCursor::draw(){
 	}
 }
 
-
-static std::shared_ptr<Scene> create_pong(){
-	return std::make_shared<Pong>();
-}
-
-GameEntry pong_game_entry {
-	create_pong
-};
-
-static std::shared_ptr<Scene> create_breakout(){
-	return std::make_shared<Breakout>();
-}
-
-GameEntry breakout_game_entry {
-	create_breakout
-};
+extern GameEntry* game_entries_start;
+extern GameEntry* game_entries_end;
 
 Menu::Menu()
-	: game_entries {
-		pong_game_entry,
-		breakout_game_entry,
-	}, cursor{}
+	: game_entries{game_entries_start, game_entries_end}, cursor{}
 {
+	std::sort(game_entries.begin(), game_entries.end(), [](const GameEntry& a, const GameEntry& b) {
+		return a.idx < b.idx;
+	});
 	update_cursor();
 }
 
 SceneCommand Menu::update() {
+	int screen_width = GetScreenWidth();
+	int screen_height = GetScreenHeight();
+
 	DrawText("Ketexon's Twenty Games", 10, 10, 20, THEME_COLOR_TEXT);
 
 	int offset_x = 10;
@@ -81,6 +72,20 @@ SceneCommand Menu::update() {
 	}
 
 	cursor.draw();
+
+	// draw text
+	const auto& selected_entry = game_entries[selected];
+	int text_y = screen_height - 10 - 20;
+	int text_width = MeasureText(selected_entry.name.c_str(), 20);
+	int text_x = screen_width - text_width - 10;
+
+	DrawText(
+		selected_entry.name.c_str(),
+		text_x,
+		text_y,
+		20,
+		THEME_COLOR_TEXT
+	);
 
 	if (IsKeyPressed(KEY_RIGHT)) {
 		set_selected(selected + 1);

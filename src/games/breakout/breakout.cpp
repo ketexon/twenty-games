@@ -4,11 +4,21 @@
 #include <raylib.h>
 #include <algorithm>
 #include <raymath.h>
-#include <breakout/breakout.hpp>
+#include <games/breakout/breakout.hpp>
 #include <box2d/box2d.h>
 
+static std::shared_ptr<Scene> create_breakout() {
+	return std::make_shared<Breakout>();
+}
+
+GameEntry breakout_game_entry {
+	.create_game = create_breakout,
+	.name = "Breakout",
+	.idx = 1,
+};
+
 Breakout::Breakout()
-	: world { Vector2Zeros }
+	: world { Vector2Zeros, 10.0f }
 	, paddle_node { 
 		world,
 		0, 0,

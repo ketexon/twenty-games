@@ -1,6 +1,7 @@
 #pragma once
 
 #include <scene.hpp>
+#include <menu.hpp>
 
 class Pong : public Scene {
 public:
@@ -36,3 +37,5 @@ private:
 
 	void clamp_paddles();
 };
+
+extern GameEntry pong_game_entry;

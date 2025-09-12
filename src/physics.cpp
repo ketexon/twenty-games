@@ -1,6 +1,5 @@
 #include <physics.hpp>
 #include <raymath.h>
-#include <iostream>
 #include <vector>
 
 static b2ShapeDef default_shape_def(const PhysicsNodeSettings& settings) {
@@ -17,21 +16,6 @@ static b2ShapeDef default_shape_def(const PhysicsNodeSettings& settings) {
 	shape_def.filter.maskBits = settings.mask;
 
 	return shape_def;
-}
-
-PhysicsWorld::PhysicsWorld(Vector2 gravity, float pixels_per_meter)
-	: pixels_per_meter { pixels_per_meter }
-{
-	b2WorldDef world_def = b2DefaultWorldDef();
-	world_def.gravity = b2Vec2{ gravity.x, gravity.y };
-	world_def.userData = this;
-	world_def.hitEventThreshold = 0.0f;
-
-	id = b2CreateWorld(&world_def);
-}
-
-PhysicsWorld::~PhysicsWorld() {
-	b2DestroyWorld(id);
 }
 
 PhysicsNode2D::PhysicsNode2D(

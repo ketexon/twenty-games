@@ -1,7 +1,8 @@
 #pragma once
 
-#include "assets.hpp"
-#include "palette.hpp"
+#include <assets.hpp>
+#include <menu.hpp>
+#include <palette.hpp>
 #include <scene.hpp>
 #include <physics.hpp>
 #include <box2d/box2d.h>
@@ -248,3 +249,5 @@ private:
 	void draw_lives();
 	void draw_game_over();
 };
+
+extern GameEntry breakout_game_entry;

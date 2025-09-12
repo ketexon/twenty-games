@@ -1,11 +1,22 @@
-#include "palette.hpp"
+#include <menu.hpp>
+#include <palette.hpp>
 #include <algorithm>
 #include <cmath>
 #include <string>
 #include <iostream>
 #include <raylib.h>
 #include <raymath.h>
-#include <pong/pong.hpp>
+#include <games/pong/pong.hpp>
+
+static std::shared_ptr<Scene> create_pong(){
+	return std::make_shared<Pong>();
+}
+
+GameEntry pong_game_entry {
+	.create_game = create_pong,
+	.name = "Pong",
+	.idx = 0,
+};
 
 Pong::Pong()
 	: player_paddle { 0, 0, 10, 50, THEME_COLOR_TEXT }

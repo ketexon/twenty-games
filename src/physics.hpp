@@ -3,17 +3,19 @@
 #include <raylib.h>
 #include <box2d/box2d.h>
 #include <scene.hpp>
+#include <node.hpp>
 #include <concepts>
+#include <memory>
 
 struct PhysicsWorld {
-	PhysicsWorld(Vector2 gravity = {0, -10.0f}, float pixels_per_meter = 10.0f);
+	PhysicsWorld(Vector2 gravity = {0, -10.0f}, float pixels_per_meter = 1.0f);
 
 	PhysicsWorld(const PhysicsWorld&) = delete;
 	PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
 	~PhysicsWorld();
 
-	float pixels_per_meter = 10.0f;
+	float pixels_per_meter = 1.0f;
 	b2WorldId id;
 
 	constexpr float px2m(float px) const {
@@ -37,6 +39,15 @@ struct PhysicsWorld {
 			m2px(m.y)
 		};
 	}
+
+	Vector2 get_gravity() const;
+	void set_gravity(Vector2 gravity) const;
+
+	void debug_draw();
+
+	std::weak_ptr<Scene> scene;
+private:
+	b2DebugDraw debug_draw_callbacks;
 };
 
 template<typename T>

@@ -1,22 +1,36 @@
-#include <breakout/breakout.hpp>
+#include <games/breakout/breakout.hpp>
+#include <iostream>
 
-BreakoutBlockNode::BreakoutBlockNode(
+BreakoutPowerup::BreakoutPowerup(
+	BreakoutPowerupType type,
+	TextureSlice texture_slice,
+	std::shared_ptr<SoundAsset> sound_asset
+)
+	: type { type }
+	, texture_slice { texture_slice }
+	, sound_asset { sound_asset }
+{}
+
+
+BreakoutPowerupNode::BreakoutPowerupNode(
 	const PhysicsWorld& world,
 	float x, float y,
-	float width, float height,
-	float rounding,
+	float radius,
 	Color color,
-	int score,
 	BreakoutPowerup powerup
 )
-	: PhysicsNodeRect2D(world, x, y, width, height, rounding, PhysicsNodeSettings::kinematic_body(), color)
-	, score { score }
+	: PhysicsNodeCircle2D(world, x, y, radius, PhysicsNodeSettings::sensor(), color)
 	, powerup { powerup }
 {}
 
-void BreakoutBlockNode::draw() {
+void BreakoutPowerupNode::draw() {
 	Rectangle rect = get_rect();
-	PhysicsNodeRect2D::draw();
+	DrawCircleLines(
+		rect.x + rect.width / 2,
+		rect.y + rect.height / 2,
+		rect.width / 2,
+		color
+	);
 
 	if (powerup.texture_slice.texture_asset) {
 		Texture texture = powerup.texture_slice.texture_asset->texture;
@@ -33,7 +47,7 @@ void BreakoutBlockNode::draw() {
 			dest_rect,
 			Vector2 { 0, 0 },
 			0.0f,
-			THEME_COLOR_BASE
+			color
 		);
 	}
 }
