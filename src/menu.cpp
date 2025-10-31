@@ -16,11 +16,11 @@ MenuCursor::MenuCursor()
 void MenuCursor::draw(){
 	constexpr int max_outlines = 2;
 	for (int i = 0; i < max_outlines; ++i) {
-		float time = GetTime() - time_started;
+		float time = static_cast<float>(GetTime() - time_started);
 		time += i * period / max_outlines / 2;
 		float percent = std::abs(std::sin(PI * time / (period)));
 		float offset = amplitude * percent;
-		
+
 		Rectangle rect = get_rect();
 		rect.x -= offset;
 		rect.y -= offset;
@@ -57,7 +57,7 @@ SceneCommand Menu::update() {
 	int width = 50;
 	int gap = 10;
 	int stride = width + gap;
-	for (int i = 0; i < game_entries.size(); ++i) {
+	for (size_t i = 0; i < game_entries.size(); ++i) {
 		const auto& entry = game_entries[i];
 		int x = i % game_entries_per_row;
 		int y = i / game_entries_per_row;

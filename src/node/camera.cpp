@@ -1,14 +1,16 @@
-#include "node_scene.hpp"
-#include <camera.hpp>
+#include <scene.hpp>
+#include <node/camera.hpp>
 #include <cassert>
 
-void CameraNode::on_parented() {
-	assert(!scene.expired() && "CameraNode must be added to a scene");
-	std::shared_ptr<NodeScene> node_scene = std::dynamic_pointer_cast<NodeScene>(scene.lock());
-	if (!node_scene) {
+void CameraNode::notification(Notification what) {
+	if (what != Notification::Parented) {
+		Base::notification(what);
 		return;
 	}
-	node_scene->camera = std::static_pointer_cast<CameraNode>(shared_from_this());
+
+	assert(!scene.expired() && "CameraNode must be added to a scene");
+	auto scene_ptr = scene.lock();
+	scene_ptr->camera = std::static_pointer_cast<CameraNode>(shared_from_this());
 }
 
 Camera2D CameraNode::get_camera2d() const {

@@ -1,4 +1,4 @@
-#include "node_scene.hpp"
+#include <scene.hpp>
 #include "palette.hpp"
 #include "raylib.h"
 #include <physics.hpp>
@@ -77,7 +77,7 @@ static void debug_draw_polygon(
 
 	DrawLineStrip(
 		points.data(),
-		points.size(),
+		static_cast<int>(points.size()),
 		color
 	);
 }
@@ -102,7 +102,7 @@ static void debug_draw_solid_polygon(
 
 	DrawTriangleStrip(
 		points.data(),
-		points.size(),
+		static_cast<int>(points.size()),
 		color
 	);
 }
@@ -117,17 +117,12 @@ static void debug_draw_string(
 	Color color = b2_color_to_raylib(b2_color);
 
 	PhysicsWorld* world = static_cast<PhysicsWorld*>(context);
-	std::shared_ptr<NodeScene> node_scene = std::dynamic_pointer_cast<NodeScene>(world->scene.lock());
+	auto scene = world->scene.lock();
 
-
-	std::shared_ptr<CameraNode> camera_ptr;
-	if (node_scene) {
-		camera_ptr = node_scene->camera.lock();
-	}
-
-	if (camera_ptr && node_scene) {
+	std::shared_ptr<CameraNode> camera_ptr = scene->camera.lock();
+	if (camera_ptr) {
 		position = camera_ptr->world_to_screen(Vector2{ b2_position.x, b2_position.y });
-		node_scene->end_camera();
+		scene->end_camera();
 	}
 
 	DrawText(
@@ -138,8 +133,8 @@ static void debug_draw_string(
 		THEME_COLOR_TEXT
 	);
 
-	if (camera_ptr && node_scene) {
-		node_scene->begin_camera();
+	if (camera_ptr) {
+		scene->begin_camera();
 	}
 }
 
@@ -235,5 +230,8 @@ Vector2 PhysicsWorld::get_gravity() const {
 }
 
 void PhysicsWorld::debug_draw() {
+	if (!b2World_IsValid(id)) {
+		return;
+	}
 	b2World_Draw(id, &debug_draw_callbacks);
 }

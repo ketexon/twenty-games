@@ -164,7 +164,12 @@ void PhysicsNodeRect2D::set_size(Vector2 new_size) {
 	add_shape(new_size.x, new_size.y);
 }
 
-void PhysicsNodeRect2D::draw() {
+void PhysicsNodeRect2D::notification(Notification what) {
+	Base::notification(what);
+	if (what != Notification::Draw) {
+		return;
+	}
+
 	Rectangle rect = get_rect();
 	if (FloatEquals(rounding, 0)) {
 		DrawRectangleRec(rect, color);
@@ -176,7 +181,7 @@ void PhysicsNodeRect2D::draw() {
 PhysicsNodeCircle2D::PhysicsNodeCircle2D(
 	const PhysicsWorld& world,
 	float x, float y,
-	float radius, 
+	float radius,
 	PhysicsNodeSettings settings,
 	Color color
 )
@@ -204,7 +209,12 @@ PhysicsNodeCircle2D::PhysicsNodeCircle2D(
 	};
 }
 
-void PhysicsNodeCircle2D::draw() {
+void PhysicsNodeCircle2D::notification(Notification what) {
+	Base::notification(what);
+	if (what != Notification::Draw) {
+		return;
+	}
+
 	Rectangle rect = get_rect();
 	DrawCircle(
 		static_cast<int>(rect.x + rect.width / 2),

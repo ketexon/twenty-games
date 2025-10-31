@@ -1,12 +1,13 @@
 #pragma once
 
-#include <node_scene.hpp>
+#include <scene.hpp>
 #include <menu.hpp>
+#include <reflect.hpp>
 
 namespace asteroids {
 
-class Asteroids : public NodeScene {
-	using Parent = NodeScene;
+class Asteroids : public Scene {
+	REGISTER_CLASS(asteroids::Asteroids, Scene)
 public:
 	void init() override;
 };

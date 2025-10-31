@@ -1,5 +1,5 @@
-#include "node_scene.hpp"
-#include "palette.hpp"
+#include <scene.hpp>
+#include <palette.hpp>
 #include <cassert>
 #include <games/asteroids/player.hpp>
 #include <games/asteroids/bullet.hpp>
@@ -8,64 +8,182 @@
 
 namespace asteroids {
 
-PlayerBody::PlayerBody(const PhysicsWorld& world, float x, float y)
-	: RigidBody2D{
-		world,
-		RigidBody2DSettings{
-			.type = b2_dynamicBody,
-			.position = { x, y }
+class PlayerSprite;
+
+class PlayerBody : public RigidBody2D {
+	REGISTER_CLASS(asteroids::PlayerBody, RigidBody2D);
+public:
+	constexpr static float linear_damping = 1.0f;
+	constexpr static float angular_damping = 2.0f;
+
+	void set_rocket_on(bool on);
+
+	PlayerBody(const PhysicsWorld& world, float x, float y)
+		: RigidBody2D{
+			world,
+			RigidBody2DSettings{
+				.type = b2_dynamicBody,
+				.position = { x, y }
+			}
+		}
+	{
+		add_shape_to_body(id);
+
+		b2Body_SetLinearDamping(id, linear_damping);
+		b2Body_SetAngularDamping(id, angular_damping);
+	}
+
+	void notification(Notification what) override;
+
+	static void add_shape_to_body(b2BodyId body_id) {
+		std::vector<Vector2> shape_points = get_vertices();
+		std::vector<size_t> shape_indices = get_indices();
+
+		// since it might not be convex, add each triangle individually
+		for (size_t i = 0; i < shape_indices.size(); i += 3) {
+			Vector2 p1 = shape_points[shape_indices[i]];
+			Vector2 p2 = shape_points[shape_indices[i + 1]];
+			Vector2 p3 = shape_points[shape_indices[i + 2]];
+			std::vector<b2Vec2> b2_shape_points = {
+				{ p1.x, p1.y },
+				{ p2.x, p2.y },
+				{ p3.x, p3.y },
+			};
+			b2Hull hull = b2ComputeHull(
+				b2_shape_points.data(),
+				3
+			);
+
+			b2Polygon shape = b2MakePolygon(&hull, 0);
+
+			b2ShapeDef shape_def = b2DefaultShapeDef();
+			shape_def.isSensor = true;
+			shape_def.density = 2.0f;
+			b2CreatePolygonShape(body_id, &shape_def, &shape);
 		}
 	}
-{
-	add_shape_to_body(id);
 
-	b2Body_SetLinearDamping(id, linear_damping);
-	b2Body_SetAngularDamping(id, angular_damping);
-}
+	static std::vector<Vector2> get_vertices();
+	static std::vector<size_t> get_indices();
 
-void PlayerBody::add_shape_to_body(b2BodyId body_id) {
-	std::vector<Vector2> shape_points = get_shape();
-	std::vector<b2Vec2> b2_shape_points;
-	for (const Vector2& point : shape_points) {
-		b2_shape_points.push_back(b2Vec2 { point.x, point.y });
+private:
+	std::weak_ptr<PlayerSprite> sprite;
+};
+
+class PlayerSprite : public SpatialNode {
+	REGISTER_CLASS(asteroids::PlayerSprite, SpatialNode);
+public:
+	constexpr static float rocket_draw_interval = 0.1f;
+
+	PlayerSprite() = default;
+
+	bool rocket_on = false;
+
+	static std::vector<Vector2> get_rocket_vertices() {
+		return {
+			Vector2 { -16.0f, 24.0f } / 56.0f,
+			Vector2 { 0.0f, 56.0f } / 56.0f,
+			Vector2 { 16.0f, 24.0f } / 56.0f,
+		};
 	}
 
-	// since it might not be convex, add each triangle individually
-	for (size_t i = 0; i < b2_shape_points.size() - 2; ++i) {
-		b2Hull hull = b2ComputeHull(
-			b2_shape_points.data() + i,
-			3
+	void notification(Notification what) override {
+		Base::notification(what);
+		if (what == Notification::Draw) {
+			draw();
+		}
+	}
+
+	void draw() {
+		draw_body();
+		draw_rocket();
+	}
+
+	void draw_body() {
+		Matrix transform = get_global_transform();
+
+		std::vector<Vector2> shape = PlayerBody::get_vertices();
+		for (Vector2& point : shape) {
+			Vector3 point_3d = Vector3 { point.x, point.y, 0 };
+			Vector3 transformed_point = point_3d * transform;
+			point = Vector2 { transformed_point.x, transformed_point.y };
+		}
+		shape.push_back(shape[0]);
+
+		DrawLineStrip(
+			shape.data(),
+			static_cast<int>(shape.size()),
+			THEME_COLOR_TEXT
 		);
+	}
 
-		b2Polygon shape = b2MakePolygon(&hull, 0);
+	void draw_rocket() {
+		if (!rocket_on) {
+			return;
+		}
 
-		b2ShapeDef shape_def = b2DefaultShapeDef();
-		shape_def.isSensor = true;
-		b2ShapeId shape_id = b2CreatePolygonShape(body_id, &shape_def, &shape);
+		double time = GetTime();
+		if (fmod(time, rocket_draw_interval * 2) > rocket_draw_interval) {
+			return;
+		}
+
+		Matrix transform = get_global_transform();
+
+		std::vector<Vector2> shape = get_rocket_vertices();
+		for (Vector2& point : shape) {
+			Vector3 point_3d = Vector3 { point.x, point.y, 0 };
+			Vector3 transformed_point = point_3d * transform;
+			point = Vector2 { transformed_point.x, transformed_point.y };
+		}
+		shape.push_back(shape[0]);
+
+		DrawLineStrip(
+			shape.data(),
+			static_cast<int>(shape.size()),
+			THEME_COLOR_TEXT
+		);
+	}
+};
+
+void PlayerBody::set_rocket_on(bool on) {
+	sprite.lock()->rocket_on = on;
+}
+
+void PlayerBody::notification(Notification what) {
+	Base::notification(what);
+	if (what == Notification::Construct) {
+		sprite = add_child<PlayerSprite>();
 	}
 }
 
-void PlayerBody::init() {
-	add_child<PlayerSprite>();
+Player::Player() {
+	// calculate the highest point in the shape as the forward offset
+	std::vector<Vector2> shape = PlayerBody::get_vertices();
+	for (const Vector2& point : shape) {
+		forward_offset = std::max(forward_offset, -point.y);
+	}
 }
 
 void Player::init(){
-	auto node_scene =	std::dynamic_pointer_cast<NodeScene>(scene.lock());
-	assert(node_scene && "Player must be in a NodeScene");
-	auto& world = node_scene->world;
+	auto scene_ptr = scene.lock();
+	auto& world = scene_ptr->world;
 
 	for (size_t i = 0; i < 9; ++ i) {
-		auto child = add_child<PlayerBody>(world, 0, 0);
+		auto child = add_child<PlayerBody>(world, 0.0f, 0.0f);
 		child->set_name("PlayerBody " + std::to_string(i));
 		bodies.push_back(child);
 	}
 }
 
 void Player::update() {
-	Parent::update();
-
 	update_main_body();
-	sync_clones();
+	warp();
+
+	for (auto& body_weak : bodies) {
+		auto rb = body_weak.lock();
+		auto player_body = std::static_pointer_cast<PlayerBody>(rb);
+		player_body->set_rocket_on(IsKeyDown(KEY_UP));
+	}
 
 	if (IsKeyPressed(KEY_SPACE)) {
 		shoot();
@@ -83,9 +201,6 @@ void Player::update_main_body() {
 	float torque = 0.0f;
 	if (IsKeyDown(KEY_UP)) {
 		force = b2MulSV(input_acceleration, force);
-	}
-	else if (IsKeyDown(KEY_DOWN)) {
-		force = b2MulSV(-input_acceleration, force);
 	}
 	else {
 		force = b2Vec2_zero;
@@ -119,93 +234,25 @@ void Player::update_main_body() {
 		angular_velocity *= max_angular_speed / angular_speed;
 		b2Body_SetAngularVelocity(id, angular_velocity);
 	}
-
-	// warp
-	std::shared_ptr<NodeScene> node_scene = std::dynamic_pointer_cast<NodeScene>(this->scene.lock());
-	assert(node_scene && "Player must be in a NodeScene");
-
-	std::shared_ptr<CameraNode> camera = node_scene->camera.lock();
-	assert(camera && "NodeScene must have a CameraNode");
-
-	float half_height = camera->get_half_height();
-	float half_width = camera->get_half_width();
-
-	b2Vec2 b2_position = b2Body_GetPosition(id);
-	b2Vec2 new_b2_position = b2_position;
-	if (b2_position.x < -half_width) {
-		new_b2_position.x += 2 * half_width;
-	} else if (b2_position.x > half_width) {
-		new_b2_position.x -= 2 * half_width;
-	}
-
-	if (b2_position.y < -half_height) {
-		new_b2_position.y += 2 * half_height;
-	} else if (b2_position.y > half_height) {
-		new_b2_position.y -= 2 * half_height;
-	}
-
-	if (new_b2_position.x != b2_position.x || new_b2_position.y != b2_position.y) {
-		b2Body_SetTransform(id, new_b2_position, b2Body_GetRotation(id));
-	}
 }
 
-void Player::sync_clones() {
-	auto node_scene =	std::dynamic_pointer_cast<NodeScene>(scene.lock());
-	assert(node_scene && "PlayerClone must be in a NodeScene");
-
-	auto camera = node_scene->camera.lock();
-	assert(camera && "NodeScene must have a CameraNode");
-
-	float half_height = camera->get_half_height();
-	float half_width = camera->get_half_width();
-
-	size_t i = 0;
-	for (int x = -1; x <= 1; ++x) {
-		for (int y = -1; y <= 1; ++y) {
-			if (x == 0 && y == 0) {
-				++i;
-				continue;
-			}
-			auto body = bodies[i].lock();
-			assert(body && "Player body must exist");
-			b2Vec2 offset_direction = b2Vec2 { static_cast<float>(x), static_cast<float>(y) };
-			b2Vec2 offset = b2Mul(
-				b2Vec2 { half_width * 2.0f, half_height * 2.0f },
-				offset_direction
-			);
-			sync_clone(body, offset);
-
-			++i;
-		}
-	}
-}
-
-void Player::sync_clone(std::weak_ptr<PlayerBody> body, b2Vec2 offset) {
-	auto body_ptr = body.lock();
-	assert(body_ptr && "Player body must exist");
-	auto id = body_ptr->id;
-
-	std::shared_ptr<PlayerBody> player = this->get_main_body().lock();
-
-	b2Vec2 player_position = b2Body_GetPosition(player->id);
-	b2Rot player_rotation = b2Body_GetRotation(player->id);
-
-	auto node_scene =	std::dynamic_pointer_cast<NodeScene>(scene.lock());
-	assert(node_scene && "PlayerClone must be in a NodeScene");
-
-	auto camera = node_scene->camera.lock();
-	assert(camera && "NodeScene must have a CameraNode");
-
-	player_position = b2Add(player_position, offset);
-
-	b2Body_SetTransform(id, player_position, player_rotation);
-}
-
-std::vector<Vector2> PlayerBody::get_shape() {
+std::vector<Vector2> PlayerBody::get_vertices() {
+	// taken from original game
+	// https://arcadeblogger.com/2018/10/24/atari-asteroids-creating-a-vector-arcade-classic/
 	return {
-		{ 0, -1.0f },
-		{ -0.7f, 1.0f },
-		{ 0.7f, 1.0f },
+		Vector2 { 0, -56.0f } / 56.0f,
+		Vector2 { -32.0f, 40.0f } / 56.0f,
+		Vector2 { -16.0f, 24.0f } / 56.0f,
+		Vector2 { 16.0f, 24.0f } / 56.0f,
+		Vector2 { 32.0f, 40.0f } / 56.0f,
+	};
+}
+
+std::vector<size_t> PlayerBody::get_indices() {
+	return {
+		0, 1, 2,
+		0, 2, 3,
+		0, 3, 4
 	};
 }
 
@@ -213,84 +260,20 @@ void Player::shoot() {
 	auto main_body = get_main_body().lock();
 	assert(main_body && "Player body must exist");
 
-	auto node_scene =	std::dynamic_pointer_cast<NodeScene>(scene.lock());
-	assert(node_scene && "Player must be in a NodeScene");
+	auto scene_ptr = scene.lock();
 
-	Vector3 forward = main_body->get_forward_vector();
+	// up is forward since we are in 2D
+	Vector3 forward = main_body->get_up_vector();
 	Vector2 forward_2d = Vector2 { forward.x, forward.y };
-	auto bullet = node_scene->root->add_child<Bullet>(
-		node_scene->world,
-		main_body->get_global_position().x,
-		main_body->get_global_position().y,
+
+	Vector3 position = main_body->get_global_position();
+	Vector2 position_2d = Vector2 { position.x, position.y };
+	position_2d += forward_2d * forward_offset;
+
+	auto bullet = scene_ptr->root->add_child<Bullet>(
+		position_2d,
 		forward_2d
 	);
-}
-
-void PlayerSprite::draw() {
-	Parent::draw();
-
-	Matrix transform = get_global_transform();
-
-	std::vector<Vector2> shape = PlayerBody::get_shape();
-	std::vector<Vector2> transformed_shape;
-	for (const Vector2& point : shape) {
-		Vector3 point_3d = Vector3 { point.x, point.y, 0 };
-		Vector3 transformed_point = point_3d * transform;
-		transformed_shape.push_back(Vector2 { transformed_point.x, transformed_point.y });
-	}
-
-	std::shared_ptr<NodeScene> node_scene = std::dynamic_pointer_cast<NodeScene>(this->scene.lock());
-	assert(node_scene && "PlayerSprite must be in a NodeScene");
-
-	std::shared_ptr<CameraNode> camera = node_scene->camera.lock();
-	assert(camera && "NodeScene must have a CameraNode");
-
-	float half_height = camera->get_half_height();
-	float half_width = camera->get_half_width();
-
-	// draw lines
-	for (size_t i = 0; i < transformed_shape.size(); ++i) {
-		size_t j = (i + 1) % transformed_shape.size();
-		Vector2 p1 = transformed_shape[i]; 
-		Vector2 p2 = transformed_shape[j];
-
-		auto draw_offset = [p1,p2](Vector2 offset) {
-			DrawLineV(
-				p1 + offset,
-				p2 + offset,
-				THEME_COLOR_TEXT
-			);
-		};
-
-		draw_offset(Vector2Zeros);
-
-		if (p1.x < -half_width || p2.x < -half_width) {
-			draw_offset(Vector2{ 2 * half_width, 0 });
-		}
-		if (p1.x > half_width || p2.x > half_width) {
-			draw_offset(Vector2{ -2 * half_width, 0 });
-		}
-
-		if (p1.y < -half_height || p2.y < -half_height) {
-			draw_offset(Vector2{ 0, 2 * half_height });
-		}
-		if (p1.y > half_height || p2.y > half_height) {
-			draw_offset(Vector2{ 0, -2 * half_height });
-		}
-
-		if (p1.x < -half_width && p2.y < -half_height) {
-			draw_offset(Vector2{ 2 * half_width, 2 * half_height });
-		}
-		if (p1.x < -half_width && p2.y > half_height) {
-			draw_offset(Vector2{ 2 * half_width, -2 * half_height });
-		}
-		if (p1.x > half_width && p2.y < -half_height) {
-			draw_offset(Vector2{ -2 * half_width, 2 * half_height });
-		}
-		if (p1.x > half_width && p2.y > half_height) {
-			draw_offset(Vector2{ -2 * half_width, -2 * half_height });
-		}
-	}
 }
 
 }

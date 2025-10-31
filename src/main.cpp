@@ -2,13 +2,17 @@
 #include <raylib.h>
 #include <memory>
 #include <stack>
+#include <format>
 #include <concepts>
 
 #include "scene.hpp"
 #include "menu.hpp"
 #include "palette.hpp"
+#include "reflect.hpp"
 
 int main(){
+	ClassDB::get_instance().register_all_classes();
+
 	InitWindow(500, 500, "Twenty Games");
 	InitAudioDevice();
 
@@ -18,6 +22,9 @@ int main(){
 
 	float master_volume = GetMasterVolume();
 	bool muted = false;
+
+	double last_time = GetTime();
+	bool draw_fps = false;
 
 	while(!WindowShouldClose() && !scenes.empty()) {
 		BeginDrawing();
@@ -35,6 +42,29 @@ int main(){
 				scenes.push(command.scene);
 			}
 		}, scene_command);
+
+		double time = GetTime();
+		float delta = static_cast<float>(time - last_time);
+		last_time = time;
+
+		if (draw_fps) {
+			int screen_width = GetScreenWidth();
+			int screen_height = GetScreenHeight();
+
+			float fps = 1.0f / delta;
+			std::string fps_text = std::format("{:.1f}", fps);
+
+			int text_height = 20;
+			int text_width = MeasureText(fps_text.c_str(), text_height);
+
+			DrawText(
+				fps_text.c_str(),
+				screen_width - text_width - 10,
+				10,
+				text_height,
+				THEME_COLOR_TEXT
+			);
+		}
 
 		EndDrawing();
 
@@ -66,6 +96,10 @@ int main(){
 			if (!muted) {
 				SetMasterVolume(master_volume);
 			}
+		}
+
+		if (IsKeyPressed(KEY_F6)) {
+			draw_fps = !draw_fps;
 		}
 	}
 

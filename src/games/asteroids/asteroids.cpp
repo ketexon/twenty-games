@@ -1,5 +1,7 @@
-#include "games/asteroids/player.hpp"
+#include <games/asteroids/player.hpp>
 #include <games/asteroids/asteroids.hpp>
+#include <games/asteroids/asteroid_spawner.hpp>
+#include <node/camera.hpp>
 #include <iostream>
 #include <raymath.h>
 
@@ -16,10 +18,7 @@ GameEntry asteroids_game_entry {
 namespace asteroids {
 
 void Asteroids::init() {
-	Parent::init();
-
-	int screen_width = GetScreenWidth();
-	int screen_height = GetScreenHeight();
+	Base::init();
 
 	world.set_gravity(Vector2Zeros);
 
@@ -27,6 +26,8 @@ void Asteroids::init() {
 
 	auto camera = root->add_child<CameraNode>();
 	camera->half_height = 20.0f;
+
+	root->add_child<AsteroidSpawner>();
 }
 
 

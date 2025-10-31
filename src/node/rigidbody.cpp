@@ -1,4 +1,4 @@
-#include <rigidbody.hpp>
+#include <node/rigidbody.hpp>
 #include <iostream>
 #include <raymath.h>
 
@@ -16,7 +16,7 @@ RigidBody2D::RigidBody2D(const PhysicsWorld& world, RigidBody2DSettings settings
 }
 
 void RigidBody2D::set_name(const std::string& name) {
-	Parent::set_name(name);
+	Base::set_name(name);
 	if (b2Body_IsValid(id)) {
 		b2Body_SetName(id, name.c_str());
 	}
@@ -28,10 +28,12 @@ RigidBody2D::~RigidBody2D() {
 	}
 }
 
-void RigidBody2D::update() {
-	Parent::update();
+void RigidBody2D::notification(Notification what) {
+	Base::notification(what);
 
-	sync_transform();
+	if (what == Notification::Update) {
+		sync_transform();
+	}
 }
 
 void RigidBody2D::sync_transform() {

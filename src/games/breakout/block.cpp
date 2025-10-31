@@ -1,4 +1,5 @@
 #include <games/breakout/breakout.hpp>
+#include <iostream>
 
 BreakoutBlockNode::BreakoutBlockNode(
 	const PhysicsWorld& world,
@@ -16,11 +17,13 @@ BreakoutBlockNode::BreakoutBlockNode(
 
 void BreakoutBlockNode::draw() {
 	Rectangle rect = get_rect();
-	PhysicsNodeRect2D::draw();
 
-	if (powerup.texture_slice.texture_asset) {
-		Texture texture = powerup.texture_slice.texture_asset->texture;
-		Rectangle source_rect = powerup.texture_slice.rect;
+	if (powerup.texture_slice) {
+		auto image_texture_asset = std::dynamic_pointer_cast<ImageTextureAsset>(
+			powerup.texture_slice->texture_asset
+		);
+		Texture texture = image_texture_asset->texture;
+		Rectangle source_rect = powerup.texture_slice->rect;
 		Rectangle dest_rect {
 			rect.x + (rect.width - source_rect.width) / 2,
 			rect.y + (rect.height - source_rect.height) / 2,

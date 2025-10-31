@@ -1,9 +1,11 @@
 #pragma once
 
-#include <node.hpp>
+#include <node/spatial_node.hpp>
 
-struct CameraNode : public SpatialNode {
-	void on_parented() override;
+class CameraNode : public SpatialNode {
+	REGISTER_CLASS(CameraNode, SpatialNode)
+public:
+	void notification(Notification what) override;
 
 	float half_height = 10.0f;
 

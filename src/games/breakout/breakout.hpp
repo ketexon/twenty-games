@@ -1,9 +1,13 @@
 #pragma once
 
-#include <assets.hpp>
+#include <asset/asset.hpp>
+#include <asset/sound_asset.hpp>
+#include <asset/texture_asset.hpp>
 #include <menu.hpp>
 #include <palette.hpp>
 #include <scene.hpp>
+#include <node/node.hpp>
+#include <node/timer.hpp>
 #include <physics.hpp>
 #include <box2d/box2d.h>
 #include <vector>
@@ -25,16 +29,18 @@ struct BreakoutPowerup {
 	BreakoutPowerup() = default;
 	BreakoutPowerup(
 		BreakoutPowerupType type,
-		TextureSlice texture_slice,
+		std::shared_ptr<TextureSliceAsset> texture_slice,
 		std::shared_ptr<SoundAsset> sound_asset = {}
 	);
 
 	BreakoutPowerupType type = BreakoutPowerupType::None;
-	TextureSlice texture_slice;
+	std::shared_ptr<TextureSliceAsset> texture_slice;
 	std::shared_ptr<SoundAsset> sound_asset;
 };
 
-struct BreakoutBlockNode : public PhysicsNodeRect2D {
+struct BreakoutBlockNode : public PhysicsNodeRect2D, protected VirtualNodeMixin {
+	REGISTER_CLASS(BreakoutBlockNode, PhysicsNodeRect2D)
+public:
 	BreakoutBlockNode(
 		const PhysicsWorld& world,
 		float x, float y,
@@ -48,10 +54,14 @@ struct BreakoutBlockNode : public PhysicsNodeRect2D {
 	int score;
 	BreakoutPowerup powerup;
 
+	VIRTUAL_NODE_NOTIFICATION_HANDLER
+
 	void draw() override;
 };
 
 struct BreakoutPowerupNode : public PhysicsNodeCircle2D {
+	REGISTER_CLASS(BreakoutPowerupNode, PhysicsNodeCircle2D)
+public:
 	BreakoutPowerupNode(
 		const PhysicsWorld& world,
 		float x, float y,
@@ -62,7 +72,7 @@ struct BreakoutPowerupNode : public PhysicsNodeCircle2D {
 
 	BreakoutPowerup powerup;
 
-	void draw() override;
+	void notification(Notification what) override;
 };
 
 struct BreakoutBallNode : public PhysicsNodeCircle2D {
@@ -73,6 +83,8 @@ class Breakout : public Scene {
 public:
 	Breakout();
 	~Breakout() override;
+
+	inline void init() override {};
 	SceneCommand update() override;
 
 private:

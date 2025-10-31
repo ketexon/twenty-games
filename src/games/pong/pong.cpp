@@ -90,13 +90,13 @@ void Pong::new_game() {
 	bot_paddle.position.y = (screen_height - bot_paddle.get_height()) / 2;
 	ball.position.x = (screen_width - ball.get_width()) / 2;
 	ball.position.y = (screen_height - ball.get_height()) / 2;
-	
+
 	int dir_x = 2 * GetRandomValue(0, 1) - 1;
 	int dir_y = 2 * GetRandomValue(0, 1) - 1;
 	ball_velocity = Vector2 {
 		static_cast<float>(dir_x),
 		static_cast<float>(dir_y)
-	} / std::sqrt(2) * ball_start_speed;
+	} / static_cast<float>(std::sqrt(2)) * ball_start_speed;
 
 	game_started = false;
 }
@@ -128,7 +128,7 @@ void Pong::update_player() {
 
 	input_released_since_game_end = false;
 
-	float velocity = input * paddle_speed;
+	float velocity = static_cast<float>(input * paddle_speed);
 	float delta = velocity * GetFrameTime();
 
 	player_paddle.position.y += delta;
@@ -154,13 +154,13 @@ void Pong::update_bot() {
 		float paddle_center_y = bot_paddle.position.y + bot_paddle.get_height() / 2;
 		float ball_center_y = ball.position.y + ball.get_height() / 2;
 		input = paddle_center_y < ball_center_y ? 1 : -1;
-	} 
+	}
 
 	if (input == 0) {
 		return;
 	}
 
-	float velocity = input * paddle_speed;
+	float velocity = static_cast<float>(input * paddle_speed);
 	float delta = velocity * GetFrameTime();
 
 	bot_paddle.position.y += delta;
@@ -172,23 +172,23 @@ void Pong::update_ball() {
 	int screen_height = GetScreenHeight();
 	int screen_width = GetScreenWidth();
 
-	int player_right = player_paddle.position.x + player_paddle.get_width();
-	int player_top = player_paddle.position.y;
-	int player_bottom = player_paddle.position.y + player_paddle.get_height();
+	float player_right = player_paddle.position.x + player_paddle.get_width();
+	float player_top = player_paddle.position.y;
+	float player_bottom = player_paddle.position.y + player_paddle.get_height();
 
-	int bot_left = bot_paddle.position.x;
-	int bot_top = bot_paddle.position.y;
-	int bot_bottom = bot_paddle.position.y + bot_paddle.get_height();
+	float bot_left = bot_paddle.position.x;
+	float bot_top = bot_paddle.position.y;
+	float bot_bottom = bot_paddle.position.y + bot_paddle.get_height();
 
-	int ball_old_left = ball.position.x;
-	int ball_old_right = ball.position.x + ball.get_width();
+	float ball_old_left = ball.position.x;
+	float ball_old_right = ball.position.x + ball.get_width();
 
 	ball.position += ball_velocity * GetFrameTime();
 
-	int ball_left = ball.position.x;
-	int ball_top = ball.position.y;
-	int ball_right = ball.position.x + ball.get_width();
-	int ball_bottom = ball.position.y + ball.get_height();
+	float ball_left = ball.position.x;
+	float ball_top = ball.position.y;
+	float ball_right = ball.position.x + ball.get_width();
+	float ball_bottom = ball.position.y + ball.get_height();
 
 	if (ball_top < 0) {
 		ball.position.y *= -1;

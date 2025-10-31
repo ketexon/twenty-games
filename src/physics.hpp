@@ -2,12 +2,14 @@
 
 #include <raylib.h>
 #include <box2d/box2d.h>
-#include <scene.hpp>
-#include <node.hpp>
+#include <node/node.hpp>
 #include <concepts>
 #include <memory>
 
-struct PhysicsWorld {
+class Scene;
+
+class PhysicsWorld {
+public:
 	PhysicsWorld(Vector2 gravity = {0, -10.0f}, float pixels_per_meter = 1.0f);
 
 	PhysicsWorld(const PhysicsWorld&) = delete;
@@ -46,6 +48,7 @@ struct PhysicsWorld {
 	void debug_draw();
 
 	std::weak_ptr<Scene> scene;
+
 private:
 	b2DebugDraw debug_draw_callbacks;
 };
@@ -55,7 +58,7 @@ concept PhysicsCategory = requires(T t){
 	{ static_cast<uint64_t>(t) } -> std::same_as<uint64_t>;
 };
 
-struct PhysicsNodeSettings {	
+struct PhysicsNodeSettings {
 	b2BodyType type = b2_dynamicBody;
 	float mass = 1.0f;
 	float restitution = 1.0f;
@@ -112,7 +115,9 @@ struct PhysicsNodeSettings {
 	}
 };
 
-struct PhysicsNode2D : public Node {
+class PhysicsNode2D : public Node {
+	REGISTER_CLASS(PhysicsNode2D, Node)
+public:
 	PhysicsNode2D(const PhysicsWorld& world, float x, float y, PhysicsNodeSettings settings = {});
 	~PhysicsNode2D() override;
 
@@ -144,11 +149,13 @@ struct PhysicsNode2D : public Node {
 	b2BodyId body_id;
 };
 
-struct PhysicsNodeRect2D : public PhysicsNode2D {
+class PhysicsNodeRect2D : public PhysicsNode2D {
+	REGISTER_CLASS(PhysicsNodeRect2D, PhysicsNode2D)
+public:
 	PhysicsNodeRect2D(const PhysicsWorld& world, float x, float y, float width, float height, float rounding, PhysicsNodeSettings settings, Color color = {});
 	PhysicsNodeRect2D(const PhysicsWorld& world, Rectangle rect, float rounding, PhysicsNodeSettings settings, Color color = {});
 
-	void draw() override;
+	void notification(Notification what) override;
 
 	void set_size(Vector2 new_size);
 
@@ -159,10 +166,12 @@ private:
 	void add_shape(float width, float height);
 };
 
-struct PhysicsNodeCircle2D : public PhysicsNode2D {
+class PhysicsNodeCircle2D : public PhysicsNode2D {
+	REGISTER_CLASS(PhysicsNodeCircle2D, PhysicsNode2D)
+public:
 	PhysicsNodeCircle2D(const PhysicsWorld& world, float x, float y, float radius, PhysicsNodeSettings settings, Color color);
 
-	void draw() override;
+	void notification(Notification what) override;
 
 	Color color;
 };

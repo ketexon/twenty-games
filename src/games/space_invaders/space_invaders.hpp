@@ -1,9 +1,9 @@
 #pragma once
 
 #include <menu.hpp>
-#include <node_scene.hpp>
+#include <scene.hpp>
 
-class SpaceInvaders : public NodeScene {
+class SpaceInvaders : public Scene {
 public:
 	SpaceInvaders();
 };

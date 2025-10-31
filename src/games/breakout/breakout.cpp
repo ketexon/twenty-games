@@ -19,7 +19,7 @@ GameEntry breakout_game_entry {
 
 Breakout::Breakout()
 	: world { Vector2Zeros, 10.0f }
-	, paddle_node { 
+	, paddle_node {
 		world,
 		0, 0,
 		paddle_default_width, paddle_height,
@@ -37,35 +37,35 @@ Breakout::Breakout()
 	// top wall
 	wall_nodes.push_back(std::make_unique<PhysicsNodeRect2D>(
 		world,
-		screen_width / 2.0f, -5,
-		static_cast<float>(screen_width), 10,
-		0,
+		screen_width / 2.0f, -5.0f,
+		static_cast<float>(screen_width), 10.0f,
+		0.0f,
 		PhysicsNodeSettings::static_body()
 	));
 
 	// bottom wall
 	wall_nodes.push_back(std::make_unique<PhysicsNodeRect2D>(
 		world,
-		-5, screen_height / 2.0f,
-		10, static_cast<float>(screen_height),
-		0,
+		-5.0f, screen_height / 2.0f,
+		10.0f, static_cast<float>(screen_height),
+		0.0f,
 		PhysicsNodeSettings::static_body()
 	));
 
 	// right wall
 	wall_nodes.push_back(std::make_unique<PhysicsNodeRect2D>(
 		world,
-		screen_width + 5, screen_height / 2.0f,
-		10, static_cast<float>(screen_height),
-		0,
+		screen_width + 5.0f, screen_height / 2.0f,
+		10.0f, static_cast<float>(screen_height),
+		0.0f,
 		PhysicsNodeSettings::static_body()
 	));
 
 	screen_trigger_node = std::make_unique<PhysicsNodeRect2D>(
 		world,
 		screen_width / 2.0f, screen_height / 2.0f,
-		screen_width, screen_height,
-		0,
+		static_cast<float>(screen_width), static_cast<float>(screen_height),
+		0.0f,
 		PhysicsNodeSettings::static_body()
 			.as_sensor(),
 		WHITE
@@ -82,7 +82,7 @@ Breakout::~Breakout() {
 
 void Breakout::load_assets() {
 	SpriteSheet block_sheet {
-		std::make_shared<TextureAsset>("assets/breakout/sprites.png"),
+		std::make_shared<ImageTextureAsset>("assets/breakout/sprites.png"),
 		1, 3
 	};
 	std::shared_ptr<SoundAsset> extra_ball_sound = std::make_shared<SoundAsset>(
@@ -174,25 +174,22 @@ SceneCommand Breakout::update() {
 }
 
 void Breakout::draw(){
-	int screen_width = GetScreenWidth();
-	int screen_height = GetScreenHeight();
-
 	draw_score();
 	draw_lives();
 
-	paddle_node.draw();
+	paddle_node.notification(Notification::Draw);
 	for(const auto& ball : ball_nodes) {
-		ball->draw();
+		ball->notification(Notification::Draw);
 	}
 	for (const auto& block : block_nodes) {
-		block->draw();
+		block->notification(Notification::Draw);
 	}
 	for (const auto& powerup : powerup_nodes) {
-		powerup->draw();
+		powerup->notification(Notification::Draw);
 	}
 
 	for (const auto& node : nodes) {
-		node->draw();
+		node->notification(Notification::Draw);
 	}
 
 	if (is_game_over()) {
@@ -220,18 +217,18 @@ void Breakout::draw_lives() {
 	for(int i = 0; i < max_lives; ++i) {
 		bool filled = i < num_lives;
 		Color color = lives_colors[i];
-	
+
 		DrawCircleLines(
-			offset_left + lives_outer_radius,
-			offset_top + lives_outer_radius,
+			static_cast<int>(offset_left + lives_outer_radius),
+			static_cast<int>(offset_top + lives_outer_radius),
 			lives_outer_radius,
 			THEME_COLOR_TEXT
 		);
 
 		if(filled) {
 			DrawCircle(
-				offset_left + lives_outer_radius,
-				offset_top + lives_outer_radius,
+				static_cast<int>(offset_left + lives_outer_radius),
+				static_cast<int>(offset_top + lives_outer_radius),
 				lives_inner_radius,
 				color
 			);
@@ -332,7 +329,7 @@ void Breakout::on_collision(
 		contact_point_b2 = b2MulSV(ppm, contact_point_b2);
 
 		Vector2 contact_point { contact_point_b2.x, contact_point_b2.y };
-		Vector2 paddle_pos = paddle_node.get_position(); 
+		Vector2 paddle_pos = paddle_node.get_position();
 		float paddle_center_x = paddle_pos.x + paddle_node.get_width() / 2;
 		float offset = contact_point.x - paddle_center_x;
 		float offset_percent = offset / (paddle_node.get_width() / 2);
@@ -358,9 +355,6 @@ void Breakout::on_collision(
 
 		float mpp = 1.0f / world.pixels_per_meter;
 		impulse = b2MulSV(mpp, impulse);
-
-		b2Vec2 cur_vel = b2Body_GetLinearVelocity(ball_node.body_id);
-		float cur_speed = b2Length(cur_vel);
 
 		b2Body_ApplyLinearImpulseToCenter(
 			ball_node.body_id,
@@ -413,7 +407,7 @@ void Breakout::destroy_ball(BreakoutBallNode* ball_node_ptr) {
 			}
 		),
 		ball_nodes.end()
-	);	
+	);
 
 	if(ball_nodes.empty()) {
 		lose_life();
@@ -438,18 +432,7 @@ void Breakout::game_over() {
 }
 
 void Breakout::collect_powerup(BreakoutPowerupNode* powerup_node_ptr) {
-	BreakoutPowerup powerup = powerup_node_ptr->powerup;
-
-	powerup_nodes.erase(
-		std::remove_if(
-			powerup_nodes.begin(),
-			powerup_nodes.end(),
-			[powerup_node_ptr](const std::unique_ptr<BreakoutPowerupNode>& node) {
-				return node.get() == powerup_node_ptr;
-			}
-		),
-		powerup_nodes.end()
-	);
+	const BreakoutPowerup& powerup = powerup_node_ptr->powerup;
 
 	switch (powerup.type) {
 	case BreakoutPowerupType::ExtraBall:
@@ -468,6 +451,17 @@ void Breakout::collect_powerup(BreakoutPowerupNode* powerup_node_ptr) {
 	if (IsSoundValid(powerup.sound_asset->sound)) {
 		PlaySound(powerup.sound_asset->sound);
 	}
+
+	powerup_nodes.erase(
+		std::remove_if(
+			powerup_nodes.begin(),
+			powerup_nodes.end(),
+			[powerup_node_ptr](const std::unique_ptr<BreakoutPowerupNode>& node) {
+				return node.get() == powerup_node_ptr;
+			}
+		),
+		powerup_nodes.end()
+	);
 }
 
 void Breakout::powerup_add_ball() {
@@ -568,7 +562,7 @@ void Breakout::update_paddle() {
 	paddle_width = std::lerp(paddle_width, paddle_target_width, GetFrameTime());
 	paddle_node.set_size(Vector2{ paddle_width, paddle_node.get_height() });
 	if(paddle_deexpand_timer) {
-		paddle_deexpand_timer->update();
+		paddle_deexpand_timer->broadcast(Notification::Update);
 		if(paddle_deexpand_timer->triggered) {
 			paddle_deexpand_timer = nullptr;
 			paddle_target_width = paddle_default_width;
@@ -578,7 +572,7 @@ void Breakout::update_paddle() {
 
 void Breakout::update_blocks() {
 	if(blocks_move_in_timer) {
-		blocks_move_in_timer->update();
+		blocks_move_in_timer->broadcast(Notification::Update);
 		if (blocks_move_in_timer->triggered) {
 			// set the velocity of all blocks to 0
 			for (auto& block : block_nodes) {
@@ -702,7 +696,9 @@ void Breakout::new_blocks(Breakout::BlockSpawnMode mode) {
 	for (int row = 0; row < num_rows; ++row) {
 		float offset_left = block_margin;
 		Color color = block_colors[row % (sizeof(block_colors) / sizeof(Color))];
-		int score = base_score * std::pow(score_mult_per_row, num_rows - row - 1);
+		int score = static_cast<int>(
+			base_score * std::pow(score_mult_per_row, num_rows - row - 1)
+		);
 
 		for(int block_i = 0; block_i < blocks_per_row; ++block_i) {
 			BreakoutPowerup powerup = {};

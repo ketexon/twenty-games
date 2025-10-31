@@ -22,12 +22,14 @@ set(generated_game_entries
 )
 add_custom_command(
 	OUTPUT "${generated_game_entries}"
-	COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/generate_game_entries.py "${generated_game_entries}" ${GAME_LIST}
+	COMMAND ${Python3_EXECUTABLE}
+		"${CMAKE_CURRENT_SOURCE_DIR}/generate_game_entries.py"
+		"${generated_game_entries}" ${GAME_LIST}
 )
 
 add_custom_target(
 	game_entries
-  DEPENDS "${generated_game_entries}"
+	DEPENDS "${generated_game_entries}"
 )
 
 add_dependencies(

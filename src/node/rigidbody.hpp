@@ -1,9 +1,7 @@
 #pragma once
 
-#include <node.hpp>
-
 #include <physics.hpp>
-#include <scene.hpp>
+#include <node/spatial_node.hpp>
 #include <box2d/box2d.h>
 
 struct RigidBody2DSettings {
@@ -12,8 +10,7 @@ struct RigidBody2DSettings {
 };
 
 class RigidBody2D : public SpatialNode {
-	using Parent = SpatialNode;
-
+	REGISTER_CLASS(RigidBody2D, SpatialNode)
 public:
 	RigidBody2D(const PhysicsWorld& world, RigidBody2DSettings settings = {});
 
@@ -22,9 +19,9 @@ public:
 
 	virtual ~RigidBody2D();
 
-	void update() override;
+	void notification(Notification what) override;
 
-	b2BodyId id = { 0 };
+	b2BodyId id;
 
 	void sync_transform();
 	void sync_world();
